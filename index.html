@@ -119,10 +119,15 @@ else if (userId.endsWith("v")) {
       const data = child.val();
       const div = document.createElement("div");
       div.className = "card";
+      
+      // Create Google Maps link
+      const mapsLink = `https://www.google.com/maps?q=${data.latitude},${data.longitude}`;
+
       div.innerHTML = `
         Latitude: ${data.latitude}<br>
         Longitude: ${data.longitude}<br>
-        Time: ${data.timestamp}
+        Time: ${data.timestamp}<br>
+        <a href="${mapsLink}" target="_blank" style="color:#0f0;">Open in Google Maps</a>
       `;
       viewerData.appendChild(div);
     });
