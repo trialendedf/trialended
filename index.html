@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Location System</title>
+
+<style>
+body { margin:0; font-family:Arial; }
+
+/* USER UI */
+.user-ui {
+  text-align:center;
+  padding:60px;
+}
+.user-ui button {
+  padding:15px 25px;
+  font-size:18px;
+  cursor:pointer;
+}
+
+/* VIEWER UI */
+.viewer-ui {
+  background:#111;
+  color:#fff;
+  min-height:100vh;
+  padding:30px;
+}
+.card {
+  background:#1e1e1e;
+  padding:15px;
+  margin:15px 0;
+  border-radius:8px;
+  box-shadow:0 0 10px rgba(0,255,0,0.2);
+}
+
+/* ADMIN UI */
+.admin-ui {
+  background:#f4f4f4;
+  min-height:100vh;
+  padding:30px;
+}
+.admin-card {
+  background:#fff;
+  padding:15px;
+  margin:10px 0;
+  border-radius:6px;
+  box-shadow:0 0 5px rgba(0,0,0,0.1);
+}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDc3fPGDnULN6vtTlqeuN55Lmg5WwOXbc8",
+  authDomain: "getlocationff.firebaseapp.com",
+  databaseURL: "https://getlocationff-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "getlocationff",
+  storageBucket: "getlocationff.firebasestorage.app",
+  messagingSenderId: "729924772032",
+  appId: "1:729924772032:web:5ca1cdb2976025d3fc0d25"
+};
+
+const app = initializeApp(firebaseConfig);
+const database = getDatabase(app);
+
+const params = new URLSearchParams(window.location.search);
+let userId = params.get("id");
+const appDiv = document.getElementById("app");
+
+if (!userId) {
+  appDiv.innerHTML = "<h2 style='text-align:center;margin-top:50px;'>No ID Provided</h2>";
+}
+
+/* ADMIN PANEL */
+else if (userId === "adminpanelv") {
+
+  appDiv.className = "admin-ui";
+  appDiv.innerHTML = "<h2>Admin Dashboard</h2><div id='adminData'></div>";
+
+  const adminData = document.getElementById("adminData");
+  const locationRef = ref(database, "locations");
+
+  onValue(locationRef, (snapshot) => {
+    adminData.innerHTML = "";
+    snapshot.forEach((user) => {
+      const div = document.createElement("div");
+      div.className = "admin-card";
+      div.innerHTML = "<strong>User ID:</strong> " + user.key;
+      adminData.appendChild(div);
+    });
+  });
+}
+
+/* VIEWER MODE */
+else if (userId.endsWith("v")) {
+
+  userId = userId.slice(0, -1);
+  appDiv.className = "viewer-ui";
+  appDiv.innerHTML = "<h2>Viewer Panel: " + userId + "</h2><div id='viewerData'></div>";
+
+  const viewerData = document.getElementById("viewerData");
+  const locationRef = ref(database, "locations/" + userId);
+
+  onValue(locationRef, (snapshot) => {
+    viewerData.innerHTML = "";
+    if (!snapshot.exists()) {
+      viewerData.innerHTML = "<p>No data found.</p>";
+      return;
+    }
+
+    snapshot.forEach((child) => {
+      const data = child.val();
+      const div = document.createElement("div");
+      div.className = "card";
+      div.innerHTML = `
+        Latitude: ${data.latitude}<br>
+        Longitude: ${data.longitude}<br>
+        Time: ${data.timestamp}
+      `;
+      viewerData.appendChild(div);
+    });
+  });
+}
+
+/* USER MODE */
+else {
+
+  appDiv.className = "user-ui";
+  appDiv.innerHTML = `
+    <h2>Location Access Required</h2>
+    <p>Please allow location access.</p>
+    <button onclick="getLocation()">Allow Location</button>
+  `;
+
+  window.getLocation = function () {
+    navigator.geolocation.getCurrentPosition((position) => {
+      const data = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        timestamp: new Date().toISOString()
+      };
+
+      push(ref(database, "locations/" + userId), data)
+        .then(() => alert("Location Saved"))
+        .catch((error) => alert(error.message));
+    });
+  };
+}
+</script>
+
+</body>
+</html>
